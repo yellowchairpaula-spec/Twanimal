@@ -945,20 +945,7 @@
       }
       const isFriend = me.friends.includes(raw);
       const isClash = me.clash.includes(raw);
-      let msg = '你們是「互補觀察組」，平常各自發揮，記得先講好分工就好！';
-      if (raw === myCode) msg = '你們是「同類夥伴」！超懂彼此的點，但也要小心兩個人同時踩到一樣的盲點。';
-      else if (isFriend) msg = '你們是「天生默契組」！溝通順暢、節奏很搭，待在一起通常很輕鬆。';
-      else if (isClash) msg = `你們是「互補成長組」！雖然做事節奏不同，但只要抓對相處之道就能很合拍：${HOW_TO_CLICK[raw] || '多用文字講清楚目標，不要用猜的。'}`;
-
-      box.innerHTML = `
-        <div class="p-3.5 rounded-xl bg-paper border border-borderwarm text-xs sm:text-sm text-ink leading-relaxed">
-          <div class="font-bold mb-1">${me.emoji} ${me.name} × ${them.emoji} ${them.name}</div>
-          <p class="text-ink-muted">${msg}</p>
-        </div>
-      `;
-    }
-
-    function downloadCard() {
+    async function downloadCard() {
       const el = document.getElementById('share-card');
       const btn = document.getElementById('dl-btn');
       if (!el || typeof html2canvas === 'undefined') {
@@ -967,61 +954,74 @@
       }
       btn.textContent = '正在產生圖卡...';
       btn.disabled = true;
-      // 修正 html2canvas 在手機中文字型與 flex 置中上的垂直偏移
-      html2canvas(el, {
-        scale: 2,
-        backgroundColor: '#FFFFFF',
-        useCORS: true,
-        onclone: (clonedDoc) => {
-          const card = clonedDoc.getElementById('share-card');
-          if (!card) return;
-          // 稍微增加字體渲染時的垂直空間，避免標籤文字與 Emoji 往下切邊
-          card.querySelectorAll('span.inline-block').forEach(badge => {
-            badge.style.paddingTop = '2px';
-            badge.style.paddingBottom = '6px';
-            badge.style.lineHeight = '1.2';
-          });
-          card.querySelectorAll('.text-4xl').forEach(emoji => {
-            emoji.style.transform = 'translateY(-6px)';
-          });
+
+      try {
+        // 先等待網頁字型載入完成，避免 html2canvas 算錯中文字高
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
         }
-      })
-        .then(canvas => {
-          const link = document.createElement('a');
-          link.download = `${window.__EXPORT_NAME__ || '臺灣特有種'}_${window.__EXPORT_CODE__ || ''}.png`;
-          link.href = canvas.toDataURL('image/png');
-          link.click();
-          showToast('已下載你的專屬動物圖卡！');
-        })
-        .catch(() => showToast('預覽視窗受限，公開網頁後即可正常下載，目前可先截圖保存喔！'))
-        .finally(() => {
-          btn.textContent = '下載我的動物圖卡 (PNG)';
-          btn.disabled = false;
+
+        const canvas = await html2canvas(el, {
+          scale: 2,
+          backgroundColor: '#FFFFFF',
+          useCORS: true,
+          logging: false,
+          scrollX: 0,
+          scrollY: -window.scrollY,
+          onclone: (clonedDoc) => {
+            const card = clonedDoc.getElementById('share-card');
+            if (!card) return;
+
+            // 固定圖卡寬度，避免手機窄螢幕或縮放比例導致排版擠壓
+            card.style.width = `${el.offsetWidth}px`;
+            card.style.boxSizing = 'border-box';
+            card.style.borderRadius = '16px';
+
+            // 修正所有標籤（AS-PRO、第一個亮、第二個亮、第三個亮、備用好燈）
+            // 改用 table-cell 垂直置中，是 html2canvas 最穩、不切字的做法
+            card.querySelectorAll('span.inline-block').forEach(badge => {
+              badge.style.display = 'inline-block';
+              badge.style.lineHeight = '1';
+              badge.style.paddingTop = '6px';
+              badge.style.paddingBottom = '8px';
+              badge.style.paddingLeft = '10px';
+              badge.style.paddingRight = '10px';
+              badge.style.verticalAlign = 'middle';
+              badge.style.overflow = 'visible';
+            });
+
+            // 修正動物 Emoji 外框與垂直位置，避免掉出框框
+            card.querySelectorAll('.text-4xl').forEach(emoji => {
+              const box = emoji.parentElement;
+              if (box) {
+                box.style.overflow = 'visible';
+                box.style.display = 'flex';
+                box.style.alignItems = 'center';
+                box.style.justifyContent = 'center';
+              }
+              emoji.style.marginTop = '0px';
+              emoji.style.transform = 'translateY(-4px)';
+              emoji.style.lineHeight = '1';
+            });
+
+            // 修正右側小圓點在 flex 裡的高度對齊
+            card.querySelectorAll('span.rounded-full').forEach(dot => {
+              dot.style.flexShrink = '0';
+              dot.style.alignSelf = 'center';
+            });
+          }
         });
-    }
 
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      toast.classList.remove('opacity-0');
-      setTimeout(() => toast.classList.add('opacity-0'), 2800);
-    }
-
-    function buildShareUrl() {
-      const payload = { a: state.answers, m: state.motives, c: state.context };
-      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-      const base = window.location.href.split('?')[0].split('#')[0];
-      return `${base}?r=${encodeURIComponent(encoded)}`;
-    }
-
-    function copyShareLink() {
-      const url = buildShareUrl();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url)
-          .then(() => showToast('已複製完整報告連結！公開網站後貼給朋友即可直接打開'))
-          .catch(() => fallbackCopyText(url));
-      } else {
-        fallbackCopyText(url);
+        const link = document.createElement('a');
+        link.download = `${window.__EXPORT_NAME__ || '臺灣特有種'}_${window.__EXPORT_CODE__ || ''}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('已下載你的專屬動物圖卡！');
+      } catch (err) {
+        showToast('預覽視窗受限，公開網頁後即可正常下載，目前可先截圖保存喔！');
+      } finally {
+        btn.textContent = '下載我的動物圖卡 (PNG)';
+        btn.disabled = false;
       }
     }
 
