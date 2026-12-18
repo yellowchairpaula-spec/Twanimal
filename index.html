@@ -1249,11 +1249,20 @@
       const realityObj = REALITY_CONTEXTS.find(r => r.id === state.reality) || REALITY_CONTEXTS[0];
       const currentRes = state.resultTab === 'life' ? lifeRes : workRes;
       const deep = TRAIT_DEEP_GUIDE[currentRes.ranked[0].code] || TRAIT_DEEP_GUIDE.C;
+      const isSameAnimal = workRes.animal.code === lifeRes.animal.code;
+      const totalDiff = ['O', 'C', 'E', 'A', 'N'].reduce((acc, k) => acc + Math.abs(workRes.totals[k] - lifeRes.totals[k]), 0);
+      const diffPct = Math.min(100, Math.round((totalDiff / 25) * 100));
+
+      const formatAnimalList = (codes) => codes
+        .map(c => ANIMALS[c])
+        .filter(Boolean)
+        .map(a => `• ${a.name}（${a.code}・${a.type}）：${a.howToClick}`);
 
       const summary = [
         '【五大人格 × 臺灣動物光譜｜雙軌測驗結果】',
         `💼 工作模式：${workRes.animal.name}（${workRes.fullCode}）・${workRes.animal.type}`,
         `🏡 私人模式：${lifeRes.animal.name}（${lifeRes.fullCode}）・${lifeRes.animal.type}`,
+        `🔄 角色切換幅度：${diffPct}%`,
         `📍 目前處境：${realityObj.label}`,
         `🌿 舒適環境（工作）：${workRes.animal.envGreen}`,
         `🌿 舒適環境（私人）：${lifeRes.animal.envGreen}`,
@@ -1264,25 +1273,45 @@
       const reportText = [
         summary,
         '',
-        '【處境建議】',
-        realityObj.strategy,
-        `這週第一步：${realityObj.step}`,
+        '【雙軌綜合建議】',
+        isSameAnimal
+          ? `你在工作上跟私底下都是「${workRes.animal.name}」，表裡一致、不太需要一直切換面具！只要挑到符合「${workRes.animal.name}」節奏的舒適環境，就能過得很自在。`
+          : `你在工作上是「${workRes.animal.name}（${workRes.fullCode}）」，私底下則是「${lifeRes.animal.name}（${lifeRes.fullCode}）」。代表你很會看場合調整自己，但也因此容易下班後突然覺得沒電。每天記得留一段放空時間，讓真正的「${lifeRes.animal.name}」好好休息回血。`,
         '',
-        '【暫時離不開時的自保方式】',
+        '【狀態提醒 & 生態小筆記】',
+        `• 工作（${workRes.stateTitle}）：${workRes.stateTip}`,
+        `• 私人（${lifeRes.stateTitle}）：${lifeRes.stateTip}`,
+        `• ${workRes.animal.name}生態小筆記：${workRes.animal.eco}`,
+        ...(isSameAnimal ? [] : [`• ${lifeRes.animal.name}生態小筆記：${lifeRes.animal.eco}`]),
+        '',
+        '【人際相處｜最合拍與需磨合夥伴（非貼標籤，找到自在相處方式）】',
+        '💚 最合拍、相處最省力的夥伴：',
+        ...formatAnimalList(Array.from(new Set([...workRes.animal.friends, ...lifeRes.animal.friends]))),
+        '🤝 需要磨合，但抓到方法就能融洽相處的人：',
+        ...formatAnimalList(Array.from(new Set([...workRes.animal.clash, ...lifeRes.animal.clash]))),
+        '',
+        '【如果沒有選擇｜暫時離不開時的自保方式】',
         ...deep.survive.map(s => `• ${s}`),
         '',
-        '【面試或合作前的防雷提問】',
-        ...deep.interviewQ.map(q => `• ${q}`),
+        '【如果有選擇｜處境建議與防雷觀察】',
+        `• 處境建議（${realityObj.label}）：${realityObj.strategy}`,
+        `• 這週第一步：${realityObj.step}`,
+        '• 面試或合作前的防雷提問：',
+        ...deep.interviewQ.map(q => `  - ${q}`),
+        '• 3 關裝不出來的行為觀察：',
+        ...deep.tests.map((t, i) => `  第 ${i + 1} 關：${t}`),
         '',
-        '【成長與練習】',
-        `盲點：${deep.blinds.join(' / ')}`,
-        `明天就能試的小練習：${deep.practices.join(' / ')}`,
-        `未來 3 個月的小目標：${deep.goal3m}`,
+        '【自我成長與練習】',
+        `• 容易卡住的盲點：`,
+        ...deep.blinds.map(x => `  - ${x}`),
+        `• 明天就能試的小練習：`,
+        ...deep.practices.map(x => `  - ${x}`),
+        `• 未來 3 個月的小目標：${deep.goal3m}`,
         '',
         '註：本測驗為趣味自我覺察工具，非正式心理診斷或醫療評估。'
       ].join('\n');
 
-      const aiPrompt = `你好！我剛做完「五大人格 × 臺灣動物光譜」的工作 × 私人雙軌測驗，以下是我的結果：\n\n${reportText}\n\n請你用溫和又務實的語氣，根據我的工作與私人角色差異、以及目前處境「${realityObj.label}」，幫我整理 3 個最適合我的行動建議，最後問我 1 個問題陪我繼續釐清。`;
+      const aiPrompt = `你好！我剛做完「五大人格 × 臺灣動物光譜」的工作 × 私人雙軌測驗，以下是我的完整結果：\n\n${reportText}\n\n請你用溫和又務實的語氣，根據我的工作與私人角色差異、以及目前處境「${realityObj.label}」，幫我整理 3 個最適合我的行動建議，最後問我 1 個問題陪我繼續釐清。`;
 
       return { workRes, lifeRes, realityObj, summary, reportText, aiPrompt };
     }
