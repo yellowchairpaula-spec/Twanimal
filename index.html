@@ -90,11 +90,11 @@
     // =========================================================================
     // 1. 圖片讀取（優先讀取 GitHub 上的 {CODE}.png，若無則優雅顯示代碼徽章）
     // =========================================================================
-    function getAnimalAvatar(code, sizeClass = 'w-14 h-14') {
+    function getAnimalAvatar(code, sizeClass = 'w-16 h-16') {
       const a = ANIMALS[code];
       const bg = a ? a.color : '#3B5249';
       return `
-        <div class="${sizeClass} rounded-2xl border border-borderwarm bg-paper overflow-hidden flex items-center justify-center shrink-0 relative">
+        <div class="${sizeClass} rounded-2xl border border-borderwarm bg-paper overflow-hidden flex items-center justify-center shrink-0 relative shadow-xs">
           <img src="${code}.png" alt="${a ? a.name : code}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
           <div style="display:none; background-color:${bg};" class="w-full h-full items-center justify-center text-white font-mono font-bold text-xs tracking-wider">
             ${code}
@@ -323,7 +323,7 @@
     const ANIMAL_LIST = Object.values(ANIMALS);
 
     // =========================================================================
-    // 4. 15 題五大人格日常情境題 + 1 題處境校準
+    // 4. 15 題五大人格日常情境題
     // =========================================================================
     const QUESTIONS = [
       { id: 1, trait: 'O', text: '遇到一個從沒做過的新任務，你通常會興致勃勃想試試看新方法，而不是照舊規則走。' },
@@ -404,10 +404,10 @@
               <h2 class="font-serif text-base sm:text-lg font-bold text-ink">收錄 20 種臺灣代表動物</h2>
               <span class="text-[11px] text-ink-muted">點擊可看介紹</span>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
               ${ANIMAL_LIST.map(a => `
-                <button type="button" onclick="openAnimalModal('${a.code}')" class="p-2.5 rounded-xl bg-paper border border-borderwarm/80 hover:border-sage text-center flex flex-col items-center gap-1.5 cursor-pointer transition-all">
-                  ${getAnimalAvatar(a.code, 'w-11 h-11')}
+                <button type="button" onclick="openAnimalModal('${a.code}')" class="p-3 rounded-xl bg-paper border border-borderwarm/80 hover:border-sage text-center flex flex-col items-center gap-2 cursor-pointer transition-all">
+                  ${getAnimalAvatar(a.code, 'w-16 h-16')}
                   <div class="text-xs font-bold text-ink leading-tight">${a.name}</div>
                   <div class="text-[10px] font-mono text-sage">${a.code}</div>
                 </button>
@@ -496,26 +496,31 @@
           <!-- 結果圖卡 -->
           <section>
             <div id="share-card" class="bg-card border-2 border-ink rounded-2xl p-5 sm:p-7 shadow-sm">
-              <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-borderwarm">
+              <div class="flex items-center justify-between gap-2 pb-3 mb-5 border-b border-borderwarm">
                 <span class="font-mono text-xs font-bold px-2.5 py-1 rounded bg-ink text-white inline-block leading-tight">${fullCode}</span>
                 <span class="text-[11px] font-semibold text-sage-dark">${stateTitle}</span>
               </div>
 
-              <div class="flex items-start gap-4 mb-4">
-                ${getAnimalAvatar(animal.code, 'w-20 h-20')}
+              <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5 mb-5 text-center sm:text-left">
+                ${getAnimalAvatar(animal.code, 'w-28 h-28 sm:w-32 sm:h-32')}
                 <div class="min-w-0">
                   <div class="text-xs font-semibold text-terracotta-dark">${animal.type}</div>
                   <h1 class="font-serif text-2xl sm:text-3xl font-bold text-ink leading-tight mt-0.5">${animal.name}</h1>
-                  <p class="text-xs sm:text-sm text-ink-muted mt-1 leading-relaxed">${animal.oneLiner}</p>
+                  <p class="text-xs sm:text-sm text-ink-muted mt-1.5 leading-relaxed">${animal.oneLiner}</p>
+                  <div class="flex flex-wrap justify-center sm:justify-start gap-1.5 mt-3">
+                    ${animal.roles.map(r => `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-paper border border-borderwarm text-ink-muted">#${r}</span>`).join('')}
+                  </div>
                 </div>
               </div>
 
-              <div class="p-3 rounded-xl bg-terracotta-light/50 border border-terracotta/20 text-xs text-ink leading-relaxed mb-3">
-                <strong>狀態提醒：</strong>${stateTip}
+              <div class="p-3.5 rounded-xl bg-terracotta-light/50 border border-terracotta/20 text-xs text-ink leading-relaxed mb-3">
+                <div class="font-bold text-terracotta-dark mb-1">狀態提醒：</div>
+                <div>${stateTip}</div>
               </div>
 
-              <div class="p-3 rounded-xl bg-sage-light/60 border border-sage/20 text-xs text-ink leading-relaxed mb-4">
-                <strong>生態小筆記：</strong>${animal.eco}
+              <div class="p-3.5 rounded-xl bg-sage-light/60 border border-sage/20 text-xs text-ink leading-relaxed mb-4">
+                <div class="font-bold text-sage-dark mb-1">生態小筆記：</div>
+                <div>${animal.eco}</div>
               </div>
 
               <!-- OCEAN 光譜能量條 -->
@@ -545,11 +550,11 @@
             <div class="text-xs font-bold text-sage">環境適配｜什麼環境讓你最舒服？</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="p-4 rounded-xl bg-sage-light/60 border border-sage/25">
-                <div class="font-bold text-sm text-sage-dark mb-1">🟢 綠燈環境（待著舒服）</div>
+                <div class="font-bold text-sm text-sage-dark mb-1.5">🟢 綠燈環境（待著舒服）：</div>
                 <p class="text-xs sm:text-sm text-ink leading-relaxed">${animal.envGreen}</p>
               </div>
               <div class="p-4 rounded-xl bg-terracotta-light/70 border border-terracotta/25">
-                <div class="font-bold text-sm text-terracotta-dark mb-1">🔴 紅燈地雷（容易耗電）</div>
+                <div class="font-bold text-sm text-terracotta-dark mb-1.5">🔴 紅燈地雷（容易耗電）：</div>
                 <p class="text-xs sm:text-sm text-ink leading-relaxed">${animal.envRed}</p>
               </div>
             </div>
@@ -563,11 +568,11 @@
                 <div class="font-bold text-sm text-sage-dark mb-2.5">💚 天生默契好、相處最省力的夥伴</div>
                 <div class="space-y-2">
                   ${friendsList.map(f => `
-                    <button type="button" onclick="openAnimalModal('${f.code}')" class="w-full text-left p-2.5 rounded-xl bg-white/80 border border-sage/15 flex items-center gap-2.5 cursor-pointer hover:border-sage/40">
-                      ${getAnimalAvatar(f.code, 'w-9 h-9')}
+                    <button type="button" onclick="openAnimalModal('${f.code}')" class="w-full text-left p-2.5 rounded-xl bg-white/80 border border-sage/15 flex items-center gap-3 cursor-pointer hover:border-sage/40">
+                      ${getAnimalAvatar(f.code, 'w-12 h-12')}
                       <div class="min-w-0">
                         <div class="text-xs font-bold text-ink">${f.name} <span class="text-sage-dark font-normal">・${f.type}</span></div>
-                        <p class="text-[11px] text-ink-muted truncate">${f.oneLiner}</p>
+                        <p class="text-[11px] text-ink-muted truncate mt-0.5">${f.oneLiner}</p>
                       </div>
                     </button>
                   `).join('')}
@@ -577,11 +582,12 @@
                 <div class="font-bold text-sm text-terracotta-dark mb-2.5">🤝 節奏不同，但掌握小技巧就能很合拍的夥伴</div>
                 <div class="space-y-2">
                   ${clashList.map(f => `
-                    <div class="p-3 rounded-xl bg-white/80 border border-terracotta/15 flex items-start gap-2.5">
-                      ${getAnimalAvatar(f.code, 'w-9 h-9')}
+                    <div class="p-3 rounded-xl bg-white/80 border border-terracotta/15 flex items-start gap-3">
+                      ${getAnimalAvatar(f.code, 'w-12 h-12')}
                       <div class="min-w-0 flex-1">
                         <div class="text-xs font-bold text-ink">${f.name} <span class="text-terracotta-dark font-normal">・${f.type}</span></div>
-                        <p class="text-[11px] text-ink mt-1 leading-relaxed"><strong class="text-terracotta-dark">💡 相處之道：</strong>${f.howToClick}</p>
+                        <div class="text-[11px] font-bold text-terracotta-dark mt-1.5">💡 相處之道：</div>
+                        <p class="text-[11px] text-ink mt-0.5 leading-relaxed">${f.howToClick}</p>
                       </div>
                     </div>
                   `).join('')}
@@ -607,8 +613,8 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4">
               ${ANIMAL_LIST.map(a => `
                 <button type="button" onclick="openAnimalModal('${a.code}')" class="w-full text-left p-2.5 rounded-xl ${a.code === animal.code ? 'bg-sage-light border border-sage' : 'bg-paper border border-borderwarm/80 hover:border-sage/60'} flex items-center justify-between gap-2 cursor-pointer">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    ${getAnimalAvatar(a.code, 'w-9 h-9')}
+                  <div class="flex items-center gap-3 min-w-0">
+                    ${getAnimalAvatar(a.code, 'w-12 h-12')}
                     <div class="min-w-0">
                       <div class="text-xs font-bold text-ink">${a.name} <span class="font-mono text-[10px] text-sage">${a.code}</span></div>
                       <div class="text-[11px] text-ink-muted truncate">${a.type}</div>
@@ -666,105 +672,97 @@
       const raw = (document.getElementById('partner-input').value || '').toUpperCase().trim().split('-')[0];
       const box = document.getElementById('partner-result');
       const me = ANIMALS[myCode];
-      const them = ANIMALS[raw];
-      box.classList.remove('hidden');
+      const other = ANIMALS[raw];
 
-      if (!them) {
-        box.innerHTML = `<div class="p-3 rounded-xl bg-paper border border-borderwarm text-xs text-ink-muted">找不到代碼「${raw || '空白'}」，請輸入兩碼 OCEAN 代碼（例如 OC、CA、AE）。</div>`;
+      box.classList.remove('hidden');
+      if (!other) {
+        box.innerHTML = `<div class="p-3 rounded-xl bg-paper border border-borderwarm text-xs text-ink-muted">找不到代碼「${raw || '空白'}」，請確認輸入的是 20 種動物的英文代碼（如 <code>OC</code>、<code>CA</code>、<code>AE</code>）。</div>`;
         return;
       }
 
-      const isFriend = me.friends.includes(raw);
-      const isClash = me.clash.includes(raw);
-      const label = raw === myCode ? '鏡子雙胞胎組合' : isFriend ? '💚 天生默契好夥伴' : isClash ? '🤝 節奏不同但超互補' : '✨ 自在平衡組合';
+      let relationTitle = '🌱 互補探索型組合';
+      let relationBg = 'bg-paper border-borderwarm';
+      if (raw === myCode) {
+        relationTitle = '🪞 同頻鏡像型組合';
+        relationBg = 'bg-sage-light/60 border-sage/30';
+      } else if (me.friends.includes(raw)) {
+        relationTitle = '💚 天生默契好夥伴';
+        relationBg = 'bg-sage-light/60 border-sage/30';
+      } else if (me.clash.includes(raw)) {
+        relationTitle = '🤝 節奏不同，需掌握小技巧';
+        relationBg = 'bg-terracotta-light/60 border-terracotta/30';
+      }
 
       box.innerHTML = `
-        <div class="p-4 rounded-xl ${isClash ? 'bg-terracotta-light/70 border border-terracotta/30' : 'bg-sage-light/60 border border-sage/25'} text-xs sm:text-sm text-ink flex items-start gap-3">
-          ${getAnimalAvatar(them.code, 'w-11 h-11')}
-          <div class="space-y-1 min-w-0">
-            <div class="font-bold">${them.name}（${them.code}）｜${label}</div>
-            <p class="leading-relaxed text-ink-muted">${them.oneLiner}</p>
-            <p class="leading-relaxed pt-1 border-t border-ink/10"><strong>💡 相處之道：</strong>${them.howToClick}</p>
+        <div class="p-4 rounded-xl border ${relationBg} space-y-3">
+          <div class="flex items-center gap-3">
+            ${getAnimalAvatar(other.code, 'w-14 h-14')}
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-sage-dark">${relationTitle}</div>
+              <div class="text-sm font-bold text-ink mt-0.5">${other.name}（${other.code}）・${other.type}</div>
+            </div>
+          </div>
+          <div class="text-xs text-ink leading-relaxed">
+            <div class="font-bold text-terracotta-dark mb-0.5">💡 跟他相處之道：</div>
+            <div>${other.howToClick}</div>
           </div>
         </div>
       `;
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      toast.classList.remove('opacity-0', 'pointer-events-none');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 2800);
-    }
-
-    async function downloadCard() {
-      const el = document.getElementById('share-card');
-      const btn = document.getElementById('dl-btn');
-      if (!el || typeof html2canvas === 'undefined') {
-        showToast('請直接截圖保存這張圖卡喔！');
-        return;
-      }
-      btn.textContent = '正在產生圖卡...';
-      btn.disabled = true;
-      try {
-        if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        const canvas = await html2canvas(el, {
-          scale: 2,
-          backgroundColor: '#FFFFFF',
-          useCORS: true,
-          logging: false,
-          onclone: (doc) => {
-            const card = doc.getElementById('share-card');
-            if (!card) return;
-            card.style.width = `${el.offsetWidth}px`;
-            card.querySelectorAll('span.inline-block').forEach(b => {
-              b.style.lineHeight = '1';
-              b.style.paddingTop = '6px';
-              b.style.paddingBottom = '8px';
-            });
-          }
-        });
-        const link = document.createElement('a');
-        link.download = `${window.__EXPORT_NAME__ || '臺灣動物'}_${window.__EXPORT_CODE__ || ''}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        showToast('已下載你的專屬動物圖卡！');
-      } catch (e) {
-        showToast('預覽視窗受限，公開網頁後即可正常下載喔！');
-      } finally {
-        btn.textContent = '下載我的五大人格動物圖卡 (PNG)';
-        btn.disabled = false;
-      }
     }
 
     function openAnimalModal(code) {
       const a = ANIMALS[code];
       if (!a) return;
       const modal = document.getElementById('animal-modal');
-      document.getElementById('animal-modal-content').innerHTML = `
-        <div class="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-borderwarm">
-          <div class="flex items-center gap-3 min-w-0">
-            ${getAnimalAvatar(a.code, 'w-14 h-14')}
+      const content = document.getElementById('animal-modal-content');
+
+      content.innerHTML = `
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div class="flex items-center gap-4 min-w-0">
+            ${getAnimalAvatar(a.code, 'w-24 h-24 sm:w-28 sm:h-28')}
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <h3 class="font-serif text-lg font-bold text-ink">${a.name}</h3>
-                <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-ink text-white">${a.code}</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink leading-tight">${a.name}</h3>
+                <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-ink text-white">${a.code}</span>
               </div>
-              <div class="text-xs font-semibold text-terracotta-dark">${a.type}</div>
+              <div class="text-xs font-semibold text-terracotta-dark mt-1">${a.type}</div>
+              <div class="flex flex-wrap gap-1 mt-2">
+                ${a.roles.map(r => `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-paper border border-borderwarm text-ink-muted">#${r}</span>`).join('')}
+              </div>
             </div>
           </div>
-          <button type="button" onclick="closeAnimalModal()" class="w-8 h-8 rounded-lg bg-paper hover:bg-borderwarm/60 text-ink-muted flex items-center justify-center text-sm shrink-0 cursor-pointer">✕</button>
+          <button type="button" onclick="closeAnimalModal()" class="w-8 h-8 rounded-lg bg-paper hover:bg-borderwarm/60 text-ink-muted flex items-center justify-center shrink-0 cursor-pointer">✕</button>
         </div>
+
+        <p class="text-sm font-medium text-ink leading-relaxed mb-4">${a.oneLiner}</p>
+
         <div class="space-y-3 text-xs sm:text-sm leading-relaxed">
-          <p class="text-ink font-medium">${a.oneLiner}</p>
-          <div class="p-3 rounded-xl bg-sage-light/60 border border-sage/20 text-xs"><strong>生態小筆記：</strong>${a.eco}</div>
-          <div class="p-3 rounded-xl bg-paper border border-borderwarm text-xs"><strong class="text-sage-dark">🟢 綠燈環境：</strong>${a.envGreen}</div>
-          <div class="p-3 rounded-xl bg-terracotta-light/60 border border-terracotta/20 text-xs"><strong class="text-terracotta-dark">🔴 紅燈地雷：</strong>${a.envRed}</div>
-          <div class="p-3 rounded-xl bg-sage-light/40 border border-sage/20 text-xs"><strong class="text-sage-dark">💡 相處之道：</strong>${a.howToClick}</div>
+          <div class="p-3.5 rounded-xl bg-paper border border-borderwarm">
+            <div class="font-bold text-ink mb-1">生態小筆記：</div>
+            <div class="text-ink-muted">${a.eco}</div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-sage-light/60 border border-sage/20">
+            <div class="font-bold text-sage-dark mb-1">🟢 綠燈環境：</div>
+            <div class="text-ink">${a.envGreen}</div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-terracotta-light/60 border border-terracotta/20">
+            <div class="font-bold text-terracotta-dark mb-1">🔴 紅燈地雷：</div>
+            <div class="text-ink">${a.envRed}</div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-paper border border-borderwarm">
+            <div class="font-bold text-ink mb-1">💡 相處之道：</div>
+            <div class="text-ink-muted">${a.howToClick}</div>
+          </div>
         </div>
-        <button type="button" onclick="closeAnimalModal()" class="w-full mt-4 py-2.5 rounded-xl bg-sage hover:bg-sage-dark text-white font-semibold text-xs sm:text-sm cursor-pointer">關閉介紹</button>
+
+        <button type="button" onclick="closeAnimalModal()" class="w-full mt-5 py-3 rounded-xl bg-sage hover:bg-sage-dark text-white font-semibold text-sm cursor-pointer">
+          關閉介紹
+        </button>
       `;
+
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
@@ -773,6 +771,42 @@
       const modal = document.getElementById('animal-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2400);
+    }
+
+    async function downloadCard() {
+      const btn = document.getElementById('dl-btn');
+      const card = document.getElementById('share-card');
+      if (!card || !window.html2canvas) {
+        showToast('目前無法產生圖卡，請直接截圖分享喔！');
+        return;
+      }
+      const oldText = btn.textContent;
+      btn.textContent = '圖卡產生中...';
+      btn.disabled = true;
+      try {
+        const canvas = await html2canvas(card, {
+          scale: 2,
+          backgroundColor: '#FFFFFF',
+          useCORS: true
+        });
+        const link = document.createElement('a');
+        link.download = `五大人格_${window.__EXPORT_CODE__ || 'OCEAN'}_${window.__EXPORT_NAME__ || ''}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('圖卡下載完成！');
+      } catch (err) {
+        showToast('下載失敗，建議直接截圖分享喔！');
+      } finally {
+        btn.textContent = oldText;
+        btn.disabled = false;
+      }
     }
 
     render();
