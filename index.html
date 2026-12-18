@@ -1,1 +1,781 @@
-index.html
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日常做事習慣 × 五大人格光譜｜40 型臺灣動物</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F7F5F0',
+            card: '#FFFFFF',
+            ink: { DEFAULT: '#1F2421', muted: '#575E5A', light: '#858C88' },
+            sage: { DEFAULT: '#3B5249', light: '#EBF0EE', dark: '#2A3B34' },
+            terracotta: { DEFAULT: '#B85D3B', light: '#F9EFEA', dark: '#93472B' },
+            borderwarm: '#E2DDD5',
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F7F5F0;
+      color: #1F2421;
+      font-family: 'Noto Sans TC', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background-image: radial-gradient(#E2DDD5 0.6px, transparent 0.6px);
+      background-size: 20px 20px;
+    }
+    .fade-up { animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .opt-card { transition: all 0.16s ease; }
+    .opt-card:hover { transform: translateY(-1px); box-shadow: 0 6px 16px -6px rgba(31, 36, 33, 0.1); }
+    .opt-card:active { transform: scale(0.99); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- 頂部導覽列 -->
+  <header class="w-full max-w-2xl mx-auto px-4 sm:px-5 pt-5 pb-3 flex items-center justify-between border-b border-borderwarm/70">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-sage text-white flex items-center justify-center shrink-0 font-serif font-bold text-sm">
+        臺
+      </div>
+      <div class="min-w-0">
+        <div class="font-serif font-bold text-sm sm:text-base text-ink truncate">五大人格 × 臺灣動物光譜</div>
+        <div class="text-[11px] text-ink-muted truncate">20 種臺灣代表動物 · 衍生 40 型結果</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <span id="step-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-md bg-white border border-borderwarm text-ink-muted">準備開始</span>
+      <button id="header-reset" onclick="resetQuiz()" class="hidden text-xs text-ink-muted hover:text-ink underline underline-offset-4 px-1.5 py-1 cursor-pointer">重測</button>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main id="app" class="w-full max-w-2xl mx-auto px-4 sm:px-5 py-6 flex-grow flex flex-col"></main>
+
+  <!-- 頁尾 -->
+  <footer class="w-full max-w-2xl mx-auto px-4 sm:px-5 py-6 text-center text-[11px] text-ink-muted border-t border-borderwarm/70 mt-6 leading-relaxed">
+    參考五大人格特質（Big Five / OCEAN）學術模型原創設計 · 無廣告免費使用<br/>
+    如果最近壓力真的大到撐不住，記得找人聊聊：安心專線 <a href="tel:1925" class="font-semibold text-sage underline">1925</a> ｜ 生命線 <a href="tel:1995" class="font-semibold text-sage underline">1995</a>
+  </footer>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-ink text-white text-xs sm:text-sm px-5 py-3 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50 max-w-[92vw] text-center">
+    <span id="toast-msg">已複製</span>
+  </div>
+
+  <!-- 動物詳細介紹彈窗 -->
+  <div id="animal-modal" class="fixed inset-0 bg-ink/50 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4" onclick="closeAnimalModal()">
+    <div id="animal-modal-content" class="bg-card border border-borderwarm rounded-2xl w-full max-w-md max-h-[85vh] overflow-y-auto p-5 sm:p-6 shadow-2xl fade-up" onclick="event.stopPropagation()"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 圖片讀取（優先讀取 GitHub 上的 {CODE}.png，若無則優雅顯示代碼徽章）
+    // =========================================================================
+    function getAnimalAvatar(code, sizeClass = 'w-14 h-14') {
+      const a = ANIMALS[code];
+      const bg = a ? a.color : '#3B5249';
+      return `
+        <div class="${sizeClass} rounded-2xl border border-borderwarm bg-paper overflow-hidden flex items-center justify-center shrink-0 relative">
+          <img src="${code}.png" alt="${a ? a.name : code}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <div style="display:none; background-color:${bg};" class="w-full h-full items-center justify-center text-white font-mono font-bold text-xs tracking-wider">
+            ${code}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 2. 五大人格（OCEAN）維度定義
+    // =========================================================================
+    const TRAITS = {
+      O: { code: 'O', en: 'Openness', name: '探索靈活度', color: '#4A7C6F', desc: '喜歡新點子、彈性高、討厭死板規矩' },
+      C: { code: 'C', en: 'Conscientiousness', name: '規劃省力腦', color: '#2F4858', desc: '重視邏輯、防錯、把事情理順再做' },
+      E: { code: 'E', en: 'Extraversion', name: '行動能量條', color: '#B85D3B', desc: '主動出擊、互動感強、推進速度快' },
+      A: { code: 'A', en: 'Agreeableness', name: '氣氛共鳴力', color: '#6B8F71', desc: '體貼、重視和諧、願意照顧與配合' },
+      N: { code: 'N', en: 'Neuroticism', name: '風險敏銳度', color: '#8C6D62', desc: '對環境變化、風險與語氣變化超有感' }
+    };
+
+    // =========================================================================
+    // 3. 20 種臺灣代表動物完整資料庫（主 × 副 = 20 組）
+    // =========================================================================
+    const ANIMALS = {
+      OC: {
+        code: 'OC', name: '臺灣石虎', type: '極簡型破局手', color: '#9C7A54',
+        oneLiner: '腦袋靈活又講究效率，討厭繞遠路做白工，看準目標俐落出手。',
+        eco: '獨行且領域性強，擅長在複雜地形中找出最省力的路線精準行動，絕不浪費多餘體力。',
+        envGreen: '目標明確、給足自主權、用結果說話而不愛管細節的環境。',
+        envRed: '凡事都要填無意義報表、層層簽核、步伐超慢的官僚組織。',
+        roles: ['專案突破', '效率改造', '獨立接案'],
+        friends: ['CO', 'EC', 'OE'], clash: ['AC', 'CA'],
+        howToClick: '直接講最終目標與期限，把做法留給他自己發揮，效率會最高。'
+      },
+      OE: {
+        code: 'OE', name: '臺灣獼猴', type: '靈活型實驗家', color: '#7D6854',
+        oneLiner: '反應快、學習力強、鬼點子多，用最小成本快速試錯不戀戰。',
+        eco: '智商高、問題解決能力極強，擅長觀察環境並快速調整策略，不死守舊方法。',
+        envGreen: '節奏快、鼓勵實驗、彈性高且不太管你怎麼達成目標的環境。',
+        envRed: '一成不變、每天重複一模一樣動作、不准有新點子的環境。',
+        roles: ['行銷創意', '社群經營', '新創營運'],
+        friends: ['EO', 'OC', 'EA'], clash: ['CN', 'NC'],
+        howToClick: '把大任務拆成有趣的小實驗，給他一點彈性與新鮮感。'
+      },
+      OA: {
+        code: 'OA', name: '五色鳥', type: '森林型藝術家', color: '#3F7D58',
+        oneLiner: '喜歡用自己獨特又溫暖的節奏，在安靜的空間裡打造出有趣的小世界。',
+        eco: '羽毛色彩繽紛卻擅長隱身樹冠，會親手在枯木上啄出樹洞築巢，是森林裡的低調空間藝術家。',
+        envGreen: '尊重個人風格、氣氛溫暖、能專注創造作品的自由空間。',
+        envRed: '要求每個人都長得一模一樣、只看短期數字不管質感的環境。',
+        roles: ['品牌設計', '空間美學', '內容創作'],
+        friends: ['AO', 'NO', 'ON'], clash: ['EC', 'CO'],
+        howToClick: '先肯定他的獨特視角，給他安靜專注的創作時間。'
+      },
+      ON: {
+        code: 'ON', name: '櫻花鉤吻鮭', type: '清醒型觀察家', color: '#6E8E8B',
+        oneLiner: '對質感與環境極度敏銳，點子獨特但絕不隨波逐流，底線清楚。',
+        eco: '冰河時期孑遺魚類，對水溫與水質要求極高，環境不對就無法生存，底線非常清晰。',
+        envGreen: '真誠不虛偽、價值觀相近、不強迫演戲社交的乾淨環境。',
+        envRed: '充滿辦公室政治、說一套做一套、要求你昧著良心配合的環境。',
+        roles: ['深度研究', '品牌策展', '獨立評論'],
+        friends: ['NO', 'AN', 'CO'], clash: ['AE', 'EA'],
+        howToClick: '保持真誠不繞圈子，別強迫他參加無意義的表面社交。'
+      },
+      CO: {
+        code: 'CO', name: '領角鴞', type: '策略型軍師', color: '#6D5D4E',
+        oneLiner: '先看清全貌才動手，討厭瞎忙，總能從不同角度找到聰明解法。',
+        eco: '白天靜止偽裝觀察環境，夜間憑優異聽力與視覺精準出擊，飛行幾乎無聲。',
+        envGreen: '重視思考深度、允許事前評估、願意聽真話與理性討論的團隊。',
+        envRed: '只看誰最會喊口號、不顧現實條件就硬要大家衝的盲目環境。',
+        roles: ['策略分析', '系統規劃', '顧問診斷'],
+        friends: ['CN', 'OC', 'CE'], clash: ['OE', 'AE'],
+        howToClick: '想推進新點子時，順手附上 1～2 個你想過的備案或風險評估。'
+      },
+      CE: {
+        code: 'CE', name: '臺灣水鹿', type: '穩健型開創者', color: '#7D6048',
+        oneLiner: '敢開拓新路線但永遠先繫好安全帶，把風險控制在賠得起的範圍。',
+        eco: '高海拔大型草食動物，適應力強，但嗅覺與聽覺極敏銳，會先確認安全退路才移動。',
+        envGreen: '有成長空間、資源合理、犯錯時能理性復盤並繼續前進的團隊。',
+        envRed: '要你空手拓荒卻不給任何支援、出事就推給第一線的環境。',
+        roles: ['業務開發', '新專案主導', '產品規劃'],
+        friends: ['EC', 'CO', 'CA'], clash: ['AN', 'NO'],
+        howToClick: '清楚交代這件事的退路與停損點，他會更放心地幫你往前衝。'
+      },
+      CA: {
+        code: 'CA', name: '臺灣藍鵲', type: '可靠型照顧者', color: '#2D5A88',
+        oneLiner: '著名的巢邊幫手，把風險跟大家的感受一起扛，是最可靠的守護者。',
+        eco: '擁有著名的「巢邊幫手制度」，會全族一起照顧幼鳥、警戒驅敵，把團隊扛在肩上。',
+        envGreen: '互助氣氛好、大家懂得感恩與分工、重視長期信任的暖心環境。',
+        envRed: '理所當然把你當工具人、你越負責別人越擺爛的消耗型組織。',
+        roles: ['團隊管理', '教育輔導', '客戶關係'],
+        friends: ['AC', 'CE', 'EA'], clash: ['OC', 'EO'],
+        howToClick: '記得主動謝謝他的幫忙，並提醒他「這塊我來就好」，別讓他累壞。'
+      },
+      CN: {
+        code: 'CN', name: '臺灣穿山甲', type: '精算型守門員', color: '#8C6E52',
+        oneLiner: '平時安靜省力，遇到潛在風險立刻捲起鱗片把關，保護重要資源。',
+        eco: '夜行性、行動緩慢但專注省力；遇到威脅立刻捲曲成鱗片球防禦，把風險降到最低。',
+        envGreen: '規則清楚、少無效會議、看重品質與實際成果的穩定環境。',
+        envRed: '天天救火、權責不清、靠情緒勒索推進的混亂團隊。',
+        roles: ['流程優化', '風險把關', '後勤規劃'],
+        friends: ['NC', 'CO', 'AN'], clash: ['OE', 'AE'],
+        howToClick: '談事情時先給明確的標準與底線，少說「先做做看再說」。'
+      },
+      EO: {
+        code: 'EO', name: '臺灣帝雉', type: '風格型先鋒', color: '#2C3E50',
+        oneLiner: '步伐沉穩卻自帶氣場，敢走別人沒走過的路，優雅又果斷。',
+        eco: '高山隱者，步伐沉穩優雅，常在雲霧中獨行，不慌不忙卻極具存在感。',
+        envGreen: '尊重專業與美感、能獨立主導方向的高質感舞台。',
+        envRed: '吵雜混亂、需要靠討好或大聲搶話才能被看見的環境。',
+        roles: ['品牌主理', '高階策劃', '獨立顧問'],
+        friends: ['OE', 'EC', 'EN'], clash: ['CA', 'AC'],
+        howToClick: '跟他談願景與核心標準，尊重他的判斷節奏。'
+      },
+      EC: {
+        code: 'EC', name: '大冠鷲', type: '精準型衝刺手', color: '#634E3C',
+        oneLiner: '耐心等待最佳氣流，鎖定目標就收翅全速俯衝，執行力超高。',
+        eco: '擅長利用熱氣流盤旋省力，一旦鎖定目標便迅速俯衝捕捉，精準度極高。',
+        envGreen: '目標清晰、賞罰分明、能讓人專注攻克高價值難題的環境。',
+        envRed: '方向一天換三次、一直被打斷去做無關緊要雜事的環境。',
+        roles: ['關鍵談判', '技術攻堅', '專案主導'],
+        friends: ['CE', 'OC', 'EO'], clash: ['OA', 'AN'],
+        howToClick: '開會直接切入重點，確定方向後就少中途臨時改來改去。'
+      },
+      EA: {
+        code: 'EA', name: '冠羽畫眉', type: '暖心型行動派', color: '#9E7E5F',
+        oneLiner: '活潑有朝氣、熱愛合作，看到需要幫忙會第一個飛過去伸出手。',
+        eco: '臺灣特有種，極度活潑愛鳴唱、群居性強，具有輪流育雛的「合作生殖」暖心習性。',
+        envGreen: '有互動、氣氛開放、能感受到「我的付出真的有幫到人」的環境。',
+        envRed: '冷冰冰、人人自危、各自關起門來不講話的高壓環境。',
+        roles: ['公關溝通', '活動企劃', '客戶成功'],
+        friends: ['AE', 'CA', 'AO'], clash: ['ON', 'CN'],
+        howToClick: '給他一點正向回饋與互動感，同時幫他留意別答應超過負荷的事。'
+      },
+      EN: {
+        code: 'EN', name: '臺灣黑熊', type: '感性型推進者', color: '#2F3431',
+        oneLiner: '平時走自己的路，一旦認定重要目標或守護對象，爆發力驚人。',
+        eco: '平時安靜獨行、活動範圍廣；但當守護幼熊或重要領域時，氣場與行動力極強。',
+        envGreen: '理念相合、被信任、能讓你全心投入自己認同之事的環境。',
+        envRed: '冷漠功利、只談算計沒有人情味、違背內心信念的環境。',
+        roles: ['倡議推動', '核心合夥', '產品靈魂'],
+        friends: ['NE', 'NA', 'EO'], clash: ['CO', 'CN'],
+        howToClick: '讓他知道這件事背後的意義與初衷，偶爾溫柔幫他踩一下煞車。'
+      },
+      AO: {
+        code: 'AO', name: '綠繡眼', type: '輕盈型串聯者', color: '#6D8C54',
+        oneLiner: '親和力超高、適應力強，總能把不同圈子與有趣的人自然湊在一起。',
+        eco: '活潑合群、適應力極強，常成群結隊穿梭花叢與樹梢，是都市與山林的靈動精靈。',
+        envGreen: '開放多元、能自由連結不同領域與人的彈性團隊。',
+        envRed: '封閉僵化、小圈圈排外、不能交流新想法的環境。',
+        roles: ['社群經營', '跨域合作', '人脈串聯'],
+        friends: ['OA', 'AE', 'EA'], clash: ['CN', 'NC'],
+        howToClick: '用輕鬆對話分享你的想法，他很樂意幫你找到對的人幫忙。'
+      },
+      AC: {
+        code: 'AC', name: '東方蜜蜂', type: '細膩型協調者', color: '#B58B2E',
+        oneLiner: '既照顧別人心情，又默默把大家漏掉的細節補齊，讓合作超順暢。',
+        eco: '擁有極高默契的群體分工與細膩協作能力，是維持生態平衡的關鍵角色。',
+        envGreen: '分工清楚、彼此尊重專業、能穩定合作並互相補位的團隊。',
+        envRed: '爭功諉過、沒人做收尾、只看表面功夫不管細節的環境。',
+        roles: ['專案協調', '營運管理', '使用者體驗'],
+        friends: ['CA', 'NC', 'AN'], clash: ['OC', 'EC'],
+        howToClick: '一開始就把分工與交接對象講清楚，別讓他默默把漏洞全補完。'
+      },
+      AE: {
+        code: 'AE', name: '紅嘴黑鵯', type: '活力型氣氛組', color: '#A33E33',
+        oneLiner: '群居熱情又自帶存在感，哪裡需要炒熱氣氛或集結大家，第一個出聲。',
+        eco: '臺灣常見的群居性鳥類，個性活潑吵鬧、聲音宏亮多變，總是成群結隊充滿生命力。',
+        envGreen: '熱鬧有活力、鼓勵即時交流與腦力激盪的開放團隊。',
+        envRed: '死氣沉沉、開會沒人敢講話、一板一眼的環境。',
+        roles: ['主持活動', '團隊破冰', '創意行銷'],
+        friends: ['EA', 'AO', 'NE'], clash: ['ON', 'CN'],
+        howToClick: '多回應他的熱情與點子，合作起來會充滿動力。'
+      },
+      AN: {
+        code: 'AN', name: '臺灣長鬃山羊', type: '溫和型邊界家', color: '#695C51',
+        oneLiner: '性格溫和安靜，對人際空氣很敏感，但心裡把界線站得極穩。',
+        eco: '臺灣唯一原生牛科動物，生性機警安靜、不愛爭鬥，專挑陡峭但安全的岩壁活動。',
+        envGreen: '彼此尊重界線、步調穩定、不太需要強迫社交的舒服空間。',
+        envRed: '愛刺探隱私、喜歡搞小團體、情緒化施壓的職場。',
+        roles: ['行政協調', '品質維護', '專業幕僚'],
+        friends: ['NA', 'CN', 'AC'], clash: ['EC', 'AE'],
+        howToClick: '尊重他的步調與個人時間，有事盡量提前用文字說清楚。'
+      },
+      NO: {
+        code: 'NO', name: '黑翅螢（螢火蟲）', type: '靈感型夜行者', color: '#4E8259',
+        oneLiner: '總在安靜時刻聽見別人沒注意到的變化，把敏感轉化成獨特靈感。',
+        eco: '對光害與環境極度敏感，只在安靜潮濕的夜晚點亮微光，是自然界最具辨識度的夜行精靈。',
+        envGreen: '安靜有深度、容許慢思與感受的創意或研究環境。',
+        envRed: '節奏過快、整天催促、完全沒有獨處消化時間的環境。',
+        roles: ['文字創作', '音樂藝術', '趨勢觀察'],
+        friends: ['ON', 'OA', 'NC'], clash: ['EC', 'CE'],
+        howToClick: '給他一點緩衝消化時間，不要逼他當場給出答案。'
+      },
+      NC: {
+        code: 'NC', name: '臺北樹蛙', type: '謹慎型築巢者', color: '#5D8A66',
+        oneLiner: '提前幫環境與未來做好萬全準備，只要在安全範圍內就表現極佳。',
+        eco: '雄蛙會在泥土裡挖掘「洞穴式巢穴」保護卵塊、避開危險，是天生的準備控。',
+        envGreen: '有明確SOP、安全感足、讓人能按部就班發揮的穩定團隊。',
+        envRed: '天天臨時抱佛腳、沒有任何事前規劃的失控環境。',
+        roles: ['品質保證', '財務行政', '資料管理'],
+        friends: ['CN', 'AC', 'NO'], clash: ['OE', 'AO'],
+        howToClick: '有變動時儘早通知，讓他有時間整理心理與備案。'
+      },
+      NE: {
+        code: 'NE', name: '赤腹松鼠', type: '直覺型吹哨者', color: '#A65D46',
+        oneLiner: '一感覺到哪裡不對勁就會立刻出聲提醒大家，是團隊最真實的雷達。',
+        eco: '對環境風吹草動超警覺，一旦發現威脅會立刻發出響亮警報聲提醒周遭，反應極快。',
+        envGreen: '言論開放、願意接納預警與真實回饋的透明團隊。',
+        envRed: '報喜不報憂、誰講真話誰就倒楣的封閉環境。',
+        roles: ['品管稽核', '用戶回饋', '危機預警'],
+        friends: ['EN', 'AE', 'NA'], clash: ['CN', 'CO'],
+        howToClick: '當他提出擔心時先聽完再討論，這能幫大家省下很多大麻煩。'
+      },
+      NA: {
+        code: 'NA', name: '黃喉貂', type: '護短型偵查員', color: '#B0893D',
+        oneLiner: '平時機警敏捷、不輕易鬆懈，對認定的夥伴極度忠誠又團結護短。',
+        eco: '外型可愛但其實是敏捷聰明的小型掠食者，常成群合作、機警度極高且極具戰鬥力。',
+        envGreen: '彼此信任、戰力互補、能背靠背作戰的精銳小隊。',
+        envRed: '表面和氣卻背後捅刀、沒有真正團隊精神的虛偽組織。',
+        roles: ['核心幕僚', '危機處理', '專案護衛'],
+        friends: ['AN', 'EN', 'NE'], clash: ['OA', 'AO'],
+        howToClick: '展現你的真誠與可靠，一旦取得信任，他是最挺你的隊友。'
+      }
+    };
+
+    const ANIMAL_LIST = Object.values(ANIMALS);
+
+    // =========================================================================
+    // 4. 15 題五大人格日常情境題 + 1 題處境校準
+    // =========================================================================
+    const QUESTIONS = [
+      { id: 1, trait: 'O', text: '遇到一個從沒做過的新任務，你通常會興致勃勃想試試看新方法，而不是照舊規則走。' },
+      { id: 2, trait: 'C', text: '出門旅行或開始一個專案前，我習慣先列好清單或把大方向想清楚，才不會手忙腳亂。' },
+      { id: 3, trait: 'E', text: '在討論事情或聚會時，我通常是主動開口帶動話題、或先提議怎麼做的那個人。' },
+      { id: 4, trait: 'A', text: '即使自己意見不同，我通常也會先顧及大家的氣氛與感受，盡量用溫和的方式協調。' },
+      { id: 5, trait: 'N', text: '只要對方語氣稍微冷淡一點，或事情出現小變數，我心裡很快就會開始留意「是不是哪裡不對勁」。' },
+      { id: 6, trait: 'O', text: '放假去吃飯如果原本想去的店公休，我覺得隨便找條沒走過的巷子探險也挺有趣的。' },
+      { id: 7, trait: 'C', text: '收到落落長的訊息或重要資料時，我會耐著性子確認重點與細節，避免遺漏出包。' },
+      { id: 8, trait: 'E', text: '比起獨自想很久，我更喜歡直接動手做、邊做邊跟大家互動討論，能量會越聊越足。' },
+      { id: 9, trait: 'A', text: '看到朋友或同事明顯很累、忙不過來的時候，我很容易心軟，會想順手幫忙分擔一點。' },
+      { id: 10, trait: 'N', text: '要做影響比較大的決定時，我會反覆想「萬一選錯怎麼辦」，比較容易提前焦慮。' },
+      { id: 11, trait: 'O', text: '一成不變、每天重複同樣動作的日子，會讓我很快就覺得無聊想找點變化。' },
+      { id: 12, trait: 'C', text: '比起「先衝再說」，我更喜歡事情有清楚的標準、分工跟收尾。' },
+      { id: 13, trait: 'E', text: '遇到不熟的群體或需要破冰的場合，我通常能蠻快放開來跟大家聊上幾句。' },
+      { id: 14, trait: 'A', text: '我很在意身邊的人是不是開心、有沒有被忽略，希望大家都處得舒服自在。' },
+      { id: 15, trait: 'N', text: '忙碌或壓力大到快沒電時，我很容易對環境的噪音、雜亂或別人的情緒特別敏感。' }
+    ];
+
+    const SCALE_OPTIONS = [
+      { v: 1, label: '不太像我' },
+      { v: 2, label: '有點不像' },
+      { v: 3, label: '看情況' },
+      { v: 4, label: '蠻像我的' },
+      { v: 5, label: '超像我！' }
+    ];
+
+    const state = {
+      view: 'intro',
+      idx: 0,
+      scores: {}
+    };
+
+    const appEl = document.getElementById('app');
+    const stepBadge = document.getElementById('step-badge');
+    const headerReset = document.getElementById('header-reset');
+
+    function render() {
+      if (state.view === 'intro') {
+        stepBadge.textContent = '準備開始';
+        headerReset.classList.add('hidden');
+        renderIntro();
+      } else if (state.view === 'quiz') {
+        stepBadge.textContent = `第 ${state.idx + 1} / ${QUESTIONS.length} 題`;
+        headerReset.classList.remove('hidden');
+        renderQuiz();
+      } else {
+        stepBadge.textContent = '五大人格報告';
+        headerReset.classList.remove('hidden');
+        renderResult();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderIntro() {
+      appEl.innerHTML = `
+        <div class="fade-up space-y-6">
+          <section class="bg-card border border-borderwarm rounded-2xl p-6 sm:p-8 shadow-xs">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-sage-light text-sage text-xs font-semibold mb-4">
+              <span>五大人格 OCEAN</span>
+              <span>·</span>
+              <span>20 種臺灣動物 · 40 型結果</span>
+            </div>
+            <h1 class="font-serif text-[22px] sm:text-3xl font-bold text-ink leading-snug mb-3">
+              用五大人格光譜，<br/>找出你對應的<span class="whitespace-nowrap">臺灣代表動物</span>
+            </h1>
+            <p class="text-sm sm:text-base text-ink-muted leading-relaxed mb-6">
+              透過 15 個真實日常情境，測出你在 <strong class="text-ink">O 探索靈活、C 規劃省力、E 行動能量、A 氣氛共鳴、N 風險敏銳</strong> 五條光譜上的專屬比例，並配對出 40 種差異化的動物角色與相處之道。
+            </p>
+            <button onclick="startQuiz()" class="w-full py-4 px-6 rounded-xl bg-sage hover:bg-sage-dark text-white font-semibold text-base shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+              <span>開始測驗（約 2 分鐘）</span>
+              <span>→</span>
+            </button>
+          </section>
+
+          <section class="bg-card border border-borderwarm rounded-2xl p-5 sm:p-7 shadow-xs">
+            <div class="flex items-baseline justify-between gap-2 flex-wrap mb-4">
+              <h2 class="font-serif text-base sm:text-lg font-bold text-ink">收錄 20 種臺灣代表動物</h2>
+              <span class="text-[11px] text-ink-muted">點擊可看介紹</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              ${ANIMAL_LIST.map(a => `
+                <button type="button" onclick="openAnimalModal('${a.code}')" class="p-2.5 rounded-xl bg-paper border border-borderwarm/80 hover:border-sage text-center flex flex-col items-center gap-1.5 cursor-pointer transition-all">
+                  ${getAnimalAvatar(a.code, 'w-11 h-11')}
+                  <div class="text-xs font-bold text-ink leading-tight">${a.name}</div>
+                  <div class="text-[10px] font-mono text-sage">${a.code}</div>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderQuiz() {
+      const q = QUESTIONS[state.idx];
+      const traitMeta = TRAITS[q.trait];
+      const pct = Math.round(((state.idx + 1) / QUESTIONS.length) * 100);
+      const current = state.scores[q.id];
+
+      appEl.innerHTML = `
+        <div class="fade-up w-full">
+          <div class="mb-4">
+            <div class="flex justify-between text-xs text-ink-muted mb-1.5">
+              <span class="font-semibold text-sage">${traitMeta.name}（${traitMeta.code}）</span>
+              <span class="font-mono">${pct}%</span>
+            </div>
+            <div class="w-full h-1.5 bg-borderwarm rounded-full overflow-hidden">
+              <div class="h-full bg-sage transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+
+          <section class="bg-card border border-borderwarm rounded-2xl p-5 sm:p-8 shadow-xs">
+            <h2 class="font-serif text-lg sm:text-xl font-bold text-ink leading-relaxed mb-6">${q.text}</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+              ${SCALE_OPTIONS.map(opt => {
+                const active = current === opt.v;
+                return `
+                  <button onclick="answerQuestion(${q.id}, ${opt.v})" class="opt-card p-3.5 rounded-xl border ${active ? 'border-sage bg-sage text-white' : 'border-borderwarm bg-paper/70 text-ink hover:border-sage/60'} flex sm:flex-col items-center justify-between sm:justify-center gap-1 cursor-pointer">
+                    <span class="font-mono font-bold text-base">${opt.v}</span>
+                    <span class="text-xs font-medium">${opt.label}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="mt-6 pt-4 border-t border-borderwarm/70 flex items-center justify-between text-xs text-ink-muted">
+              <button onclick="prevQuestion()" class="px-2.5 py-1.5 rounded-lg hover:bg-paper cursor-pointer">← ${state.idx === 0 ? '回首頁' : '上一題'}</button>
+              <span>點選分數自動前進</span>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function computeResult() {
+      const totals = { O: 0, C: 0, E: 0, A: 0, N: 0 };
+      QUESTIONS.forEach(q => {
+        totals[q.trait] += (state.scores[q.id] || 3);
+      });
+
+      const pcts = Object.keys(totals).map(k => ({
+        ...TRAITS[k],
+        raw: totals[k],
+        pct: Math.round((totals[k] / 15) * 100)
+      }));
+
+      const ranked = [...pcts].sort((a, b) => b.raw - a.raw);
+      const pairCode = `${ranked[0].code}${ranked[1].code}`;
+      const animal = ANIMALS[pairCode] || ANIMALS.CO;
+
+      const isNuanced = totals.N >= 11;
+      const suffix = isNuanced ? 'N' : 'S';
+      const stateTitle = isNuanced ? '敏銳雷達型 (-N)' : '穩健底盤型 (-S)';
+      const stateTip = isNuanced
+        ? '你對環境變化與別人的語氣很有感，這是一項強大天賦！平時記得多練習區分「對方的焦慮」與「我的責任」，留時間保護電量。'
+        : '你做事篤定、抗壓性相對穩定，不容易被小風吹草動帶偏！偶爾記得放慢半拍，留意身邊容易被忽略的小細節與他人感受。';
+
+      return { animal, pcts, ranked, fullCode: `${animal.code}-${suffix}`, stateTitle, stateTip };
+    }
+
+    function renderResult() {
+      const { animal, pcts, fullCode, stateTitle, stateTip } = computeResult();
+      const friendsList = animal.friends.map(c => ANIMALS[c]).filter(Boolean);
+      const clashList = animal.clash.map(c => ANIMALS[c]).filter(Boolean);
+      window.__EXPORT_CODE__ = fullCode;
+      window.__EXPORT_NAME__ = animal.name;
+
+      appEl.innerHTML = `
+        <div class="fade-up space-y-6">
+          <!-- 結果圖卡 -->
+          <section>
+            <div id="share-card" class="bg-card border-2 border-ink rounded-2xl p-5 sm:p-7 shadow-sm">
+              <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-borderwarm">
+                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded bg-ink text-white inline-block leading-tight">${fullCode}</span>
+                <span class="text-[11px] font-semibold text-sage-dark">${stateTitle}</span>
+              </div>
+
+              <div class="flex items-start gap-4 mb-4">
+                ${getAnimalAvatar(animal.code, 'w-20 h-20')}
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-terracotta-dark">${animal.type}</div>
+                  <h1 class="font-serif text-2xl sm:text-3xl font-bold text-ink leading-tight mt-0.5">${animal.name}</h1>
+                  <p class="text-xs sm:text-sm text-ink-muted mt-1 leading-relaxed">${animal.oneLiner}</p>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-terracotta-light/50 border border-terracotta/20 text-xs text-ink leading-relaxed mb-3">
+                <strong>狀態提醒：</strong>${stateTip}
+              </div>
+
+              <div class="p-3 rounded-xl bg-sage-light/60 border border-sage/20 text-xs text-ink leading-relaxed mb-4">
+                <strong>生態小筆記：</strong>${animal.eco}
+              </div>
+
+              <!-- OCEAN 光譜能量條 -->
+              <div class="pt-4 border-t border-borderwarm space-y-2.5">
+                <div class="text-xs font-bold text-ink mb-2">你的五大人格（OCEAN）光譜</div>
+                ${pcts.map(item => `
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="font-semibold text-ink"><span class="font-mono text-sage mr-1">${item.code}</span>${item.name}</span>
+                      <span class="font-mono text-ink-muted">${item.pct}%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-paper rounded-full overflow-hidden border border-borderwarm/70">
+                      <div class="h-full rounded-full" style="width:${item.pct}%; background-color:${item.color};"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <button id="dl-btn" onclick="downloadCard()" class="w-full mt-3 py-3 rounded-xl bg-ink hover:bg-ink/90 text-white font-semibold text-xs sm:text-sm cursor-pointer">
+              下載我的五大人格動物圖卡 (PNG)
+            </button>
+          </section>
+
+          <!-- 環境紅綠燈 -->
+          <section class="bg-card border border-borderwarm rounded-2xl p-5 sm:p-7 shadow-xs space-y-3">
+            <div class="text-xs font-bold text-sage">環境適配｜什麼環境讓你最舒服？</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-4 rounded-xl bg-sage-light/60 border border-sage/25">
+                <div class="font-bold text-sm text-sage-dark mb-1">🟢 綠燈環境（待著舒服）</div>
+                <p class="text-xs sm:text-sm text-ink leading-relaxed">${animal.envGreen}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-terracotta-light/70 border border-terracotta/25">
+                <div class="font-bold text-sm text-terracotta-dark mb-1">🔴 紅燈地雷（容易耗電）</div>
+                <p class="text-xs sm:text-sm text-ink leading-relaxed">${animal.envRed}</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 相處之道 -->
+          <section class="bg-card border border-borderwarm rounded-2xl p-5 sm:p-7 shadow-xs space-y-4">
+            <div class="text-xs font-bold text-sage">人際相處｜沒有不合的人，只有不同的節奏</div>
+            <div class="space-y-3">
+              <div class="p-4 rounded-xl bg-sage-light/50 border border-sage/20">
+                <div class="font-bold text-sm text-sage-dark mb-2.5">💚 天生默契好、相處最省力的夥伴</div>
+                <div class="space-y-2">
+                  ${friendsList.map(f => `
+                    <button type="button" onclick="openAnimalModal('${f.code}')" class="w-full text-left p-2.5 rounded-xl bg-white/80 border border-sage/15 flex items-center gap-2.5 cursor-pointer hover:border-sage/40">
+                      ${getAnimalAvatar(f.code, 'w-9 h-9')}
+                      <div class="min-w-0">
+                        <div class="text-xs font-bold text-ink">${f.name} <span class="text-sage-dark font-normal">・${f.type}</span></div>
+                        <p class="text-[11px] text-ink-muted truncate">${f.oneLiner}</p>
+                      </div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-terracotta-light/60 border border-terracotta/20">
+                <div class="font-bold text-sm text-terracotta-dark mb-2.5">🤝 節奏不同，但掌握小技巧就能很合拍的夥伴</div>
+                <div class="space-y-2">
+                  ${clashList.map(f => `
+                    <div class="p-3 rounded-xl bg-white/80 border border-terracotta/15 flex items-start gap-2.5">
+                      ${getAnimalAvatar(f.code, 'w-9 h-9')}
+                      <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold text-ink">${f.name} <span class="text-terracotta-dark font-normal">・${f.type}</span></div>
+                        <p class="text-[11px] text-ink mt-1 leading-relaxed"><strong class="text-terracotta-dark">💡 相處之道：</strong>${f.howToClick}</p>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 雙人代碼配對 -->
+          <section class="bg-card border border-borderwarm rounded-2xl p-5 sm:p-7 shadow-xs">
+            <h2 class="font-serif text-base sm:text-lg font-bold text-ink mb-2">輸入對方代碼，看看你們的相處之道</h2>
+            <p class="text-xs text-ink-muted mb-3">例如輸入 <code>CA</code>、<code>OE</code> 或 <code>CN-S</code>：</p>
+            <div class="flex gap-2">
+              <input id="partner-input" type="text" placeholder="輸入對方代碼（如 CA）" class="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-borderwarm bg-paper text-sm text-ink focus:outline-none focus:border-sage" />
+              <button onclick="checkPartner('${animal.code}')" class="px-4 py-2.5 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-semibold text-xs sm:text-sm shrink-0 cursor-pointer">查詢</button>
+            </div>
+            <div id="partner-result" class="mt-3 hidden"></div>
+          </section>
+
+          <!-- 20 種動物圖鑑總覽 -->
+          <details class="bg-card border border-borderwarm rounded-2xl p-5 shadow-xs">
+            <summary class="font-serif font-bold text-sm sm:text-base text-ink cursor-pointer">展開查看：全部 20 種臺灣代表動物對照表</summary>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4">
+              ${ANIMAL_LIST.map(a => `
+                <button type="button" onclick="openAnimalModal('${a.code}')" class="w-full text-left p-2.5 rounded-xl ${a.code === animal.code ? 'bg-sage-light border border-sage' : 'bg-paper border border-borderwarm/80 hover:border-sage/60'} flex items-center justify-between gap-2 cursor-pointer">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${getAnimalAvatar(a.code, 'w-9 h-9')}
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-ink">${a.name} <span class="font-mono text-[10px] text-sage">${a.code}</span></div>
+                      <div class="text-[11px] text-ink-muted truncate">${a.type}</div>
+                    </div>
+                  </div>
+                  <span class="text-[10px] text-sage font-semibold shrink-0">→</span>
+                </button>
+              `).join('')}
+            </div>
+          </details>
+
+          <div class="flex justify-center pb-4">
+            <button onclick="resetQuiz()" class="py-3 px-6 rounded-xl bg-white hover:bg-paper border border-borderwarm text-xs sm:text-sm text-ink-muted hover:text-ink cursor-pointer">
+              重新測驗一次
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function startQuiz() {
+      state.view = 'quiz';
+      state.idx = 0;
+      state.scores = {};
+      render();
+    }
+
+    function answerQuestion(id, val) {
+      state.scores[id] = val;
+      render();
+      setTimeout(() => {
+        if (state.idx < QUESTIONS.length - 1) {
+          state.idx += 1;
+        } else {
+          state.view = 'result';
+        }
+        render();
+      }, 150);
+    }
+
+    function prevQuestion() {
+      if (state.idx > 0) state.idx -= 1;
+      else state.view = 'intro';
+      render();
+    }
+
+    function resetQuiz() {
+      state.view = 'intro';
+      state.idx = 0;
+      state.scores = {};
+      render();
+    }
+
+    function checkPartner(myCode) {
+      const raw = (document.getElementById('partner-input').value || '').toUpperCase().trim().split('-')[0];
+      const box = document.getElementById('partner-result');
+      const me = ANIMALS[myCode];
+      const them = ANIMALS[raw];
+      box.classList.remove('hidden');
+
+      if (!them) {
+        box.innerHTML = `<div class="p-3 rounded-xl bg-paper border border-borderwarm text-xs text-ink-muted">找不到代碼「${raw || '空白'}」，請輸入兩碼 OCEAN 代碼（例如 OC、CA、AE）。</div>`;
+        return;
+      }
+
+      const isFriend = me.friends.includes(raw);
+      const isClash = me.clash.includes(raw);
+      const label = raw === myCode ? '鏡子雙胞胎組合' : isFriend ? '💚 天生默契好夥伴' : isClash ? '🤝 節奏不同但超互補' : '✨ 自在平衡組合';
+
+      box.innerHTML = `
+        <div class="p-4 rounded-xl ${isClash ? 'bg-terracotta-light/70 border border-terracotta/30' : 'bg-sage-light/60 border border-sage/25'} text-xs sm:text-sm text-ink flex items-start gap-3">
+          ${getAnimalAvatar(them.code, 'w-11 h-11')}
+          <div class="space-y-1 min-w-0">
+            <div class="font-bold">${them.name}（${them.code}）｜${label}</div>
+            <p class="leading-relaxed text-ink-muted">${them.oneLiner}</p>
+            <p class="leading-relaxed pt-1 border-t border-ink/10"><strong>💡 相處之道：</strong>${them.howToClick}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 2800);
+    }
+
+    async function downloadCard() {
+      const el = document.getElementById('share-card');
+      const btn = document.getElementById('dl-btn');
+      if (!el || typeof html2canvas === 'undefined') {
+        showToast('請直接截圖保存這張圖卡喔！');
+        return;
+      }
+      btn.textContent = '正在產生圖卡...';
+      btn.disabled = true;
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        const canvas = await html2canvas(el, {
+          scale: 2,
+          backgroundColor: '#FFFFFF',
+          useCORS: true,
+          logging: false,
+          onclone: (doc) => {
+            const card = doc.getElementById('share-card');
+            if (!card) return;
+            card.style.width = `${el.offsetWidth}px`;
+            card.querySelectorAll('span.inline-block').forEach(b => {
+              b.style.lineHeight = '1';
+              b.style.paddingTop = '6px';
+              b.style.paddingBottom = '8px';
+            });
+          }
+        });
+        const link = document.createElement('a');
+        link.download = `${window.__EXPORT_NAME__ || '臺灣動物'}_${window.__EXPORT_CODE__ || ''}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('已下載你的專屬動物圖卡！');
+      } catch (e) {
+        showToast('預覽視窗受限，公開網頁後即可正常下載喔！');
+      } finally {
+        btn.textContent = '下載我的五大人格動物圖卡 (PNG)';
+        btn.disabled = false;
+      }
+    }
+
+    function openAnimalModal(code) {
+      const a = ANIMALS[code];
+      if (!a) return;
+      const modal = document.getElementById('animal-modal');
+      document.getElementById('animal-modal-content').innerHTML = `
+        <div class="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-borderwarm">
+          <div class="flex items-center gap-3 min-w-0">
+            ${getAnimalAvatar(a.code, 'w-14 h-14')}
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h3 class="font-serif text-lg font-bold text-ink">${a.name}</h3>
+                <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-ink text-white">${a.code}</span>
+              </div>
+              <div class="text-xs font-semibold text-terracotta-dark">${a.type}</div>
+            </div>
+          </div>
+          <button type="button" onclick="closeAnimalModal()" class="w-8 h-8 rounded-lg bg-paper hover:bg-borderwarm/60 text-ink-muted flex items-center justify-center text-sm shrink-0 cursor-pointer">✕</button>
+        </div>
+        <div class="space-y-3 text-xs sm:text-sm leading-relaxed">
+          <p class="text-ink font-medium">${a.oneLiner}</p>
+          <div class="p-3 rounded-xl bg-sage-light/60 border border-sage/20 text-xs"><strong>生態小筆記：</strong>${a.eco}</div>
+          <div class="p-3 rounded-xl bg-paper border border-borderwarm text-xs"><strong class="text-sage-dark">🟢 綠燈環境：</strong>${a.envGreen}</div>
+          <div class="p-3 rounded-xl bg-terracotta-light/60 border border-terracotta/20 text-xs"><strong class="text-terracotta-dark">🔴 紅燈地雷：</strong>${a.envRed}</div>
+          <div class="p-3 rounded-xl bg-sage-light/40 border border-sage/20 text-xs"><strong class="text-sage-dark">💡 相處之道：</strong>${a.howToClick}</div>
+        </div>
+        <button type="button" onclick="closeAnimalModal()" class="w-full mt-4 py-2.5 rounded-xl bg-sage hover:bg-sage-dark text-white font-semibold text-xs sm:text-sm cursor-pointer">關閉介紹</button>
+      `;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAnimalModal() {
+      const modal = document.getElementById('animal-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    render();
+  </script>
+</body>
+</html>
