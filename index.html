@@ -47,6 +47,10 @@
     .opt-card { transition: all 0.16s ease; }
     .opt-card:hover { transform: translateY(-1px); box-shadow: 0 6px 16px -6px rgba(31, 36, 33, 0.1); }
     .opt-card:active { transform: scale(0.99); }
+    @media print {
+      header, footer, #toast, #animal-modal, #share-modal, #image-preview-modal, .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
@@ -86,6 +90,86 @@
   <!-- 動物詳細介紹彈窗 -->
   <div id="animal-modal" class="fixed inset-0 bg-ink/50 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4" onclick="closeAnimalModal()">
     <div id="animal-modal-content" class="bg-card border border-borderwarm rounded-2xl w-full max-w-md max-h-[85vh] overflow-y-auto p-5 sm:p-6 shadow-2xl fade-up" onclick="event.stopPropagation()"></div>
+  </div>
+
+  <!-- 手機版圖檔預覽與長按儲存彈窗 -->
+  <div id="image-preview-modal" class="fixed inset-0 bg-ink/60 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4" onclick="closeImagePreviewModal()">
+    <div class="bg-card border border-borderwarm rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl fade-up space-y-3" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="font-serif text-base sm:text-lg font-bold text-ink">圖檔已準備好！</h3>
+          <p class="text-xs text-ink-muted mt-0.5 leading-relaxed">
+            手機請直接<strong class="text-ink">長按下方圖片 → 加入照片／儲存影像</strong>；<br/>
+            若使用 LINE / Threads 內建瀏覽器無法長按，請<strong class="text-ink">直接截圖保存</strong>。
+          </p>
+        </div>
+        <button type="button" onclick="closeImagePreviewModal()" class="w-8 h-8 rounded-lg bg-paper hover:bg-borderwarm/60 text-ink-muted flex items-center justify-center shrink-0 cursor-pointer">✕</button>
+      </div>
+      <div class="rounded-xl border border-borderwarm bg-paper p-2 overflow-auto max-h-[58vh]">
+        <img id="image-preview-el" src="" alt="五大人格報告圖檔" class="w-full h-auto rounded-lg block" />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <a id="image-preview-download-link" href="#" download="五大人格報告.png" class="py-2.5 px-4 rounded-xl bg-sage hover:bg-sage-dark text-white text-xs sm:text-sm font-semibold text-center cursor-pointer">
+          再次嘗試下載 (PNG)
+        </a>
+        <button type="button" onclick="closeImagePreviewModal()" class="py-2.5 px-4 rounded-xl bg-paper hover:bg-borderwarm/50 border border-borderwarm text-ink text-xs sm:text-sm font-semibold cursor-pointer">
+          關閉視窗
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 分享與 AI 討論彈窗 -->
+  <div id="share-modal" class="fixed inset-0 bg-ink/50 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4" onclick="closeShareModal()">
+    <div class="bg-card border border-borderwarm rounded-2xl w-full max-w-lg max-h-[88vh] overflow-y-auto p-5 sm:p-6 shadow-2xl fade-up space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="font-serif text-lg sm:text-xl font-bold text-ink">分享報告或帶去跟 AI 討論</h3>
+          <p class="text-xs text-ink-muted mt-0.5">可下載整份報告圖檔（PNG）或另存 PDF，也能一鍵複製 AI 對話指令。</p>
+        </div>
+        <button type="button" onclick="closeShareModal()" class="w-8 h-8 rounded-lg bg-paper hover:bg-borderwarm/60 text-ink-muted flex items-center justify-center shrink-0 cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button type="button" onclick="closeShareModal(); downloadFullReportImage();" class="py-3 px-3 rounded-xl bg-sage hover:bg-sage-dark text-white text-xs sm:text-sm font-semibold cursor-pointer">
+          下載整份 PNG
+        </button>
+        <button type="button" onclick="printFullReportPdf()" class="py-3 px-3 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs sm:text-sm font-semibold cursor-pointer">
+          另存 PDF / 列印
+        </button>
+        <button type="button" onclick="shareNativeOrCopy()" class="py-3 px-3 rounded-xl bg-paper hover:bg-borderwarm/50 border border-borderwarm text-ink text-xs sm:text-sm font-semibold cursor-pointer">
+          分享 / 複製摘要
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-sage-light/60 border border-sage/25 space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold text-sage-dark">🤖 給 AI 討論用的完整提問包</div>
+          <button type="button" onclick="copyAiPrompt()" class="text-xs font-bold px-3 py-1 rounded-lg bg-sage hover:bg-sage-dark text-white cursor-pointer">
+            複製 AI 指令
+          </button>
+        </div>
+        <p class="text-[11px] text-ink-muted leading-relaxed">
+          貼到 ChatGPT、Gemini 或 Claude 後，它會直接用你的雙軌動物結果、處境與盲點陪你討論。
+        </p>
+        <textarea id="ai-prompt-preview" readonly rows="8" class="w-full p-3 rounded-xl bg-white border border-borderwarm text-[11px] text-ink leading-relaxed focus:outline-none"></textarea>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-paper border border-borderwarm space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-bold text-ink">📋 社群／筆記摘要與純文字備份</div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="copyShareSummary()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white border border-borderwarm hover:bg-paper cursor-pointer">
+              複製摘要
+            </button>
+            <button type="button" onclick="downloadFullReport()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white border border-borderwarm hover:bg-paper cursor-pointer">
+              下載 TXT
+            </button>
+          </div>
+        </div>
+        <pre id="share-summary-preview" class="text-[11px] text-ink-muted whitespace-pre-wrap leading-relaxed max-h-36 overflow-y-auto"></pre>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -664,7 +748,7 @@
       appEl.innerHTML = `
         <div class="fade-up space-y-6">
           <!-- 明確的三種報告切換按鈕區 -->
-          <div class="bg-white border border-borderwarm rounded-2xl p-3 sm:p-3.5 shadow-sm space-y-2">
+          <div class="no-print bg-white border border-borderwarm rounded-2xl p-3 sm:p-3.5 shadow-sm space-y-2">
             <div class="flex items-center justify-between px-1">
               <span class="text-xs font-bold text-ink">點選下方按鈕，切換查看 3 種報告</span>
               <span class="text-[10px] text-ink-muted">隨時可切換比較</span>
@@ -725,9 +809,14 @@
                   }
                 </div>
               </div>
-              <button id="dl-btn" onclick="downloadCard()" class="w-full mt-3 py-3 rounded-xl bg-ink hover:bg-ink/90 text-white font-semibold text-xs sm:text-sm cursor-pointer">
-                下載我的雙軌綜合圖卡 (PNG)
-              </button>
+              <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
+                <button id="dl-full-btn" onclick="downloadFullReportImage()" class="w-full py-3 rounded-xl bg-ink hover:bg-ink/90 text-white font-semibold text-xs sm:text-sm cursor-pointer">
+                  下載整份報告圖檔 (PNG)
+                </button>
+                <button onclick="openShareModal()" class="w-full py-3 rounded-xl bg-sage hover:bg-sage-dark text-white font-semibold text-xs sm:text-sm cursor-pointer">
+                  分享報告 / 帶去跟 AI 討論
+                </button>
+              </div>
             </section>
           ` : `
             <!-- 單一模式詳細圖卡（圖片放大一倍） -->
@@ -779,9 +868,14 @@
                   `).join('')}
                 </div>
               </div>
-              <button id="dl-btn" onclick="downloadCard()" class="w-full mt-3 py-3 rounded-xl bg-ink hover:bg-ink/90 text-white font-semibold text-xs sm:text-sm cursor-pointer">
-                下載「${MODE_META[activeTab].short}」圖卡 (PNG)
-              </button>
+              <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
+                <button id="dl-full-btn" onclick="downloadFullReportImage()" class="w-full py-3 rounded-xl bg-ink hover:bg-ink/90 text-white font-semibold text-xs sm:text-sm cursor-pointer">
+                  下載整份報告圖檔 (PNG)
+                </button>
+                <button onclick="openShareModal()" class="w-full py-3 rounded-xl bg-sage hover:bg-sage-dark text-white font-semibold text-xs sm:text-sm cursor-pointer">
+                  分享報告 / 帶去跟 AI 討論
+                </button>
+              </div>
             </section>
           `}
 
@@ -938,19 +1032,25 @@
             </div>
           </section>
 
-          <!-- 雙人代碼配對 -->
-          <section class="bg-card border border-borderwarm rounded-2xl p-5 sm:p-7 shadow-xs">
-            <h2 class="font-serif text-base sm:text-lg font-bold text-ink mb-2">輸入對方代碼，看看你們的相處之道</h2>
-            <p class="text-xs text-ink-muted mb-3">例如輸入 <code>CA</code>、<code>OE</code> 或 <code>CN-S</code>：</p>
-            <div class="flex gap-2">
-              <input id="partner-input" type="text" placeholder="輸入對方代碼（如 CA）" class="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-borderwarm bg-paper text-sm text-ink focus:outline-none focus:border-sage" />
-              <button onclick="checkPartner('${animal.code}')" class="px-4 py-2.5 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-semibold text-xs sm:text-sm shrink-0 cursor-pointer">查詢</button>
+          <!-- 雙人配對查詢（生物名稱 + 下拉選單 + 代碼） -->
+          <section class="no-print bg-card border border-borderwarm rounded-2xl p-5 sm:p-7 shadow-xs space-y-3">
+            <h2 class="font-serif text-base sm:text-lg font-bold text-ink">查詢對方，看看你們的相處之道</h2>
+            <p class="text-xs text-ink-muted">可直接從下拉選單挑選，或輸入生物名稱（如 <code>臺灣藍鵲</code>、<code>黑翅螢</code>）與代碼（如 <code>CA</code>）：</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="partner-select" onchange="syncPartnerInputFromSelect(); checkPartner('${animal.code}')" class="px-3.5 py-2.5 rounded-xl border border-borderwarm bg-paper text-sm text-ink focus:outline-none focus:border-sage">
+                <option value="">-- 從 20 種動物中選擇 --</option>
+                ${ANIMAL_LIST.map(a => `<option value="${a.code}">${a.name}（${a.code}）</option>`).join('')}
+              </select>
+              <div class="flex gap-2">
+                <input id="partner-input" type="text" placeholder="或輸入名稱 / 代碼" class="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-borderwarm bg-paper text-sm text-ink focus:outline-none focus:border-sage" />
+                <button onclick="checkPartner('${animal.code}')" class="px-4 py-2.5 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-semibold text-xs sm:text-sm shrink-0 cursor-pointer">查詢</button>
+              </div>
             </div>
-            <div id="partner-result" class="mt-3 hidden"></div>
+            <div id="partner-result" class="mt-2 hidden"></div>
           </section>
 
           <!-- 20 種動物圖鑑總覽 -->
-          <details class="bg-card border border-borderwarm rounded-2xl p-5 shadow-xs">
+          <details class="no-print bg-card border border-borderwarm rounded-2xl p-5 shadow-xs">
             <summary class="font-serif font-bold text-sm sm:text-base text-ink cursor-pointer">展開查看：全部 20 種臺灣代表動物對照表</summary>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4">
               ${ANIMAL_LIST.map(a => `
@@ -968,7 +1068,7 @@
             </div>
           </details>
 
-          <div class="flex justify-center pb-4">
+          <div class="no-print flex justify-center pb-4">
             <button onclick="resetQuiz()" class="py-3 px-6 rounded-xl bg-white hover:bg-paper border border-borderwarm text-xs sm:text-sm text-ink-muted hover:text-ink cursor-pointer">
               回首頁重新測驗
             </button>
@@ -1016,21 +1116,50 @@
       render();
     }
 
+    function resolvePartnerAnimal(rawInput) {
+      const cleaned = String(rawInput || '').trim();
+      if (!cleaned) return null;
+
+      const parenMatch = cleaned.match(/[（(]([A-Za-z]{2})(?:-[SNsn])?[）)]/);
+      const codeCandidate = (parenMatch ? parenMatch[1] : cleaned.split('-')[0]).toUpperCase();
+      if (ANIMALS[codeCandidate]) return ANIMALS[codeCandidate];
+
+      const normalizedName = cleaned.replace(/[（(].*?[）)]/g, '').trim();
+      const exactName = ANIMAL_LIST.find(a => a.name === normalizedName);
+      if (exactName) return exactName;
+
+      return ANIMAL_LIST.find(a =>
+        a.name.includes(normalizedName) || normalizedName.includes(a.name.replace(/（.*?）/, ''))
+      ) || null;
+    }
+
+    function syncPartnerInputFromSelect() {
+      const sel = document.getElementById('partner-select');
+      const input = document.getElementById('partner-input');
+      if (!sel || !input || !sel.value) return;
+      const a = ANIMALS[sel.value];
+      if (a) input.value = `${a.name}（${a.code}）`;
+    }
+
     function checkPartner(myCode) {
-      const raw = (document.getElementById('partner-input').value || '').toUpperCase().trim().split('-')[0];
+      const inputEl = document.getElementById('partner-input');
+      const selEl = document.getElementById('partner-select');
+      const raw = (inputEl && inputEl.value) ? inputEl.value.trim() : (selEl ? selEl.value : '');
       const box = document.getElementById('partner-result');
       const me = ANIMALS[myCode];
-      const them = ANIMALS[raw];
+      const them = resolvePartnerAnimal(raw);
       box.classList.remove('hidden');
 
       if (!them) {
-        box.innerHTML = `<div class="p-3 rounded-xl bg-paper border border-borderwarm text-xs text-ink-muted">找不到代碼「${raw || '空白'}」，請輸入兩碼 OCEAN 代碼（例如 OC、CA、AE）。</div>`;
+        box.innerHTML = `<div class="p-3 rounded-xl bg-paper border border-borderwarm text-xs text-ink-muted">找不到「${raw || '空白'}」，請從下拉選單挑選，或輸入生物名稱（如 <code>臺灣藍鵲</code>）與代碼（如 <code>OC</code>、<code>CA</code>）。</div>`;
         return;
       }
 
-      const isFriend = me.friends.includes(raw);
-      const isClash = me.clash.includes(raw);
-      const label = raw === myCode ? '鏡子雙胞胎組合' : isFriend ? '💚 最合拍的好朋友' : isClash ? '🤝 需要磨合但很互補' : '✨ 自在平衡組合';
+      if (selEl) selEl.value = them.code;
+
+      const isFriend = me.friends.includes(them.code);
+      const isClash = me.clash.includes(them.code);
+      const label = them.code === myCode ? '鏡子雙胞胎組合' : isFriend ? '💚 最合拍的好朋友' : isClash ? '🤝 需要磨合但很互補' : '✨ 自在平衡組合';
 
       box.innerHTML = `
         <div class="p-4 rounded-xl ${isClash ? 'bg-terracotta-light/70 border border-terracotta/30' : 'bg-sage-light/60 border border-sage/25'} text-xs sm:text-sm text-ink flex items-start gap-3">
@@ -1111,36 +1240,270 @@
       const toast = document.getElementById('toast');
       document.getElementById('toast-msg').textContent = msg;
       toast.classList.remove('opacity-0');
-      setTimeout(() => toast.classList.add('opacity-0'), 2400);
+      setTimeout(() => toast.classList.add('opacity-0'), 2600);
     }
 
-    async function downloadCard() {
-      const btn = document.getElementById('dl-btn');
-      const card = document.getElementById('share-card');
-      if (!card || !window.html2canvas) {
-        showToast('目前無法產生圖卡，請直接截圖分享喔！');
-        return;
-      }
-      const oldText = btn.textContent;
-      btn.textContent = '圖卡產生中...';
-      btn.disabled = true;
+    function getReportBundle() {
+      const workRes = computeModeResult('work');
+      const lifeRes = computeModeResult('life');
+      const realityObj = REALITY_CONTEXTS.find(r => r.id === state.reality) || REALITY_CONTEXTS[0];
+      const currentRes = state.resultTab === 'life' ? lifeRes : workRes;
+      const deep = TRAIT_DEEP_GUIDE[currentRes.ranked[0].code] || TRAIT_DEEP_GUIDE.C;
+
+      const summary = [
+        '【五大人格 × 臺灣動物光譜｜雙軌測驗結果】',
+        `💼 工作模式：${workRes.animal.name}（${workRes.fullCode}）・${workRes.animal.type}`,
+        `🏡 私人模式：${lifeRes.animal.name}（${lifeRes.fullCode}）・${lifeRes.animal.type}`,
+        `📍 目前處境：${realityObj.label}`,
+        `🌿 舒適環境（工作）：${workRes.animal.envGreen}`,
+        `🌿 舒適環境（私人）：${lifeRes.animal.envGreen}`,
+        `⚠️ 警戒環境（工作）：${workRes.animal.envRed}`,
+        `⚠️ 警戒環境（私人）：${lifeRes.animal.envRed}`
+      ].join('\n');
+
+      const reportText = [
+        summary,
+        '',
+        '【處境建議】',
+        realityObj.strategy,
+        `這週第一步：${realityObj.step}`,
+        '',
+        '【暫時離不開時的自保方式】',
+        ...deep.survive.map(s => `• ${s}`),
+        '',
+        '【面試或合作前的防雷提問】',
+        ...deep.interviewQ.map(q => `• ${q}`),
+        '',
+        '【成長與練習】',
+        `盲點：${deep.blinds.join(' / ')}`,
+        `明天就能試的小練習：${deep.practices.join(' / ')}`,
+        `未來 3 個月的小目標：${deep.goal3m}`,
+        '',
+        '註：本測驗為趣味自我覺察工具，非正式心理診斷或醫療評估。'
+      ].join('\n');
+
+      const aiPrompt = `你好！我剛做完「五大人格 × 臺灣動物光譜」的工作 × 私人雙軌測驗，以下是我的結果：\n\n${reportText}\n\n請你用溫和又務實的語氣，根據我的工作與私人角色差異、以及目前處境「${realityObj.label}」，幫我整理 3 個最適合我的行動建議，最後問我 1 個問題陪我繼續釐清。`;
+
+      return { workRes, lifeRes, realityObj, summary, reportText, aiPrompt };
+    }
+
+    function openShareModal() {
+      const b = getReportBundle();
+      document.getElementById('ai-prompt-preview').value = b.aiPrompt;
+      document.getElementById('share-summary-preview').textContent = b.summary;
+      const modal = document.getElementById('share-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeShareModal() {
+      const modal = document.getElementById('share-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function copyTextSafe(text, okMsg) {
       try {
-        const canvas = await html2canvas(card, {
-          scale: 2,
-          backgroundColor: '#FFFFFF',
-          useCORS: true
-        });
-        const link = document.createElement('a');
-        link.download = `五大人格_${window.__EXPORT_MODE__ || ''}_${window.__EXPORT_CODE__ || 'OCEAN'}_${window.__EXPORT_NAME__ || ''}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        showToast('圖卡下載完成！');
-      } catch (err) {
-        showToast('下載失敗，建議直接截圖分享喔！');
-      } finally {
-        btn.textContent = oldText;
-        btn.disabled = false;
+        await navigator.clipboard.writeText(text);
+        showToast(okMsg);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(okMsg);
       }
+    }
+
+    function copyAiPrompt() { copyTextSafe(getReportBundle().aiPrompt, '已複製 AI 討論指令！'); }
+    function copyShareSummary() { copyTextSafe(getReportBundle().summary, '已複製報告摘要！'); }
+
+    async function shareNativeOrCopy() {
+      const b = getReportBundle();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: '五大人格 × 臺灣動物光譜報告', text: b.summary });
+          return;
+        } catch (e) {}
+      }
+      copyShareSummary();
+    }
+
+    function downloadFullReport() {
+      const b = getReportBundle();
+      const blob = new Blob([b.reportText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `五大人格雙軌報告_${window.__EXPORT_CODE__ || 'OCEAN'}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已下載文字版報告 (.txt)');
+    }
+
+    function printFullReportPdf() {
+      closeShareModal();
+      setTimeout(() => window.print(), 180);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function downloadFullReportImage() {
+      const btn = document.getElementById('dl-full-btn');
+      const oldText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.textContent = '圖檔產生中...';
+        btn.disabled = true;
+      }
+
+      const b = getReportBundle();
+      const safe = escapeHtml;
+      const wrapper = document.createElement('div');
+      wrapper.style.position = 'fixed';
+      wrapper.style.left = '-99999px';
+      wrapper.style.top = '0';
+      wrapper.style.width = '760px';
+      wrapper.style.background = '#F7F5F0';
+      wrapper.style.padding = '28px';
+      wrapper.style.fontFamily = '"Noto Sans TC", sans-serif';
+      wrapper.style.color = '#1F2421';
+
+      wrapper.innerHTML = `
+        <div style="background:#FFFFFF;border:2px solid #1F2421;border-radius:20px;padding:32px;line-height:1.65;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E2DDD5;padding-bottom:14px;margin-bottom:20px;">
+            <div>
+              <div style="font-size:22px;font-weight:700;">五大人格 × 臺灣動物光譜｜完整報告</div>
+              <div style="font-size:12px;color:#575E5A;">匯出時間：${safe(new Date().toLocaleString('zh-Hant-TW'))}</div>
+            </div>
+            <div style="font-size:12px;font-weight:700;background:#1F2421;color:#fff;padding:6px 12px;border-radius:8px;">${safe(window.__EXPORT_CODE__)}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
+            <div style="background:#FBF4E4;border:1px solid #B8892E;border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center;">
+              <img src="${safe(b.workRes.animal.code)}.png" alt="${safe(b.workRes.animal.name)}" onerror="this.style.display='none'" style="width:68px;height:68px;border-radius:12px;object-fit:cover;background:#fff;border:1px solid #E2DDD5;flex-shrink:0;" />
+              <div style="min-width:0;">
+                <div style="font-size:12px;font-weight:700;color:#8F671B;">💼 工作評估</div>
+                <div style="font-size:17px;font-weight:700;margin-top:2px;">${safe(b.workRes.animal.name)}（${safe(b.workRes.fullCode)}）</div>
+                <div style="font-size:11.5px;color:#575E5A;margin-top:2px;">${safe(b.workRes.animal.oneLiner)}</div>
+              </div>
+            </div>
+            <div style="background:#EBF0EE;border:1px solid #3B5249;border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center;">
+              <img src="${safe(b.lifeRes.animal.code)}.png" alt="${safe(b.lifeRes.animal.name)}" onerror="this.style.display='none'" style="width:68px;height:68px;border-radius:12px;object-fit:cover;background:#fff;border:1px solid #E2DDD5;flex-shrink:0;" />
+              <div style="min-width:0;">
+                <div style="font-size:12px;font-weight:700;color:#2A3B34;">🏡 私人評估</div>
+                <div style="font-size:17px;font-weight:700;margin-top:2px;">${safe(b.lifeRes.animal.name)}（${safe(b.lifeRes.fullCode)}）</div>
+                <div style="font-size:11.5px;color:#575E5A;margin-top:2px;">${safe(b.lifeRes.animal.oneLiner)}</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
+            <div style="background:#FFFFFF;border:1px solid #E2DDD5;border-radius:14px;padding:14px;">
+              <div style="font-size:12px;font-weight:700;color:#8F671B;margin-bottom:8px;">💼 工作模式 OCEAN 光譜</div>
+              ${b.workRes.pcts.map(item => `
+                <div style="margin-bottom:6px;">
+                  <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;">
+                    <span>${safe(item.code)} ${safe(item.name)}</span>
+                    <span style="font-family:monospace;">${item.pct}%</span>
+                  </div>
+                  <div style="height:7px;background:#F7F5F0;border-radius:99px;overflow:hidden;">
+                    <div style="height:100%;width:${item.pct}%;background:${safe(item.color)};border-radius:99px;"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <div style="background:#FFFFFF;border:1px solid #E2DDD5;border-radius:14px;padding:14px;">
+              <div style="font-size:12px;font-weight:700;color:#2A3B34;margin-bottom:8px;">🏡 私人模式 OCEAN 光譜</div>
+              ${b.lifeRes.pcts.map(item => `
+                <div style="margin-bottom:6px;">
+                  <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;">
+                    <span>${safe(item.code)} ${safe(item.name)}</span>
+                    <span style="font-family:monospace;">${item.pct}%</span>
+                  </div>
+                  <div style="height:7px;background:#F7F5F0;border-radius:99px;overflow:hidden;">
+                    <div style="height:100%;width:${item.pct}%;background:${safe(item.color)};border-radius:99px;"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <pre style="white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:12.5px;color:#1F2421;margin:0;background:#F7F5F0;padding:20px;border-radius:14px;border:1px solid #E2DDD5;">${safe(b.reportText)}</pre>
+          <div style="margin-top:14px;font-size:11px;color:#575E5A;text-align:center;">
+            本測驗為趣味自我覺察工具，非正式心理診斷或醫療評估 · 安心專線 1925 ／ 生命線 1995
+          </div>
+        </div>
+      `;
+      document.body.appendChild(wrapper);
+
+      try {
+        const imgs = Array.from(wrapper.querySelectorAll('img'));
+        await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => {
+          img.onload = res;
+          img.onerror = res;
+        })));
+        const isMobile = /Android|iPhone|iPad|iPod|Line|Instagram|Threads/i.test(navigator.userAgent || '');
+        const canvas = await html2canvas(wrapper, {
+          scale: isMobile ? 1.5 : 2,
+          backgroundColor: '#F7F5F0',
+          useCORS: true,
+          allowTaint: false
+        });
+        const fileName = `五大人格整份報告_${window.__EXPORT_MODE__ || ''}_${window.__EXPORT_CODE__ || 'OCEAN'}.png`;
+        const dataUrl = canvas.toDataURL('image/png');
+
+        if (isMobile) {
+          // 手機版直接跳出預覽彈窗，避免被 LINE / Threads / iOS Safari 阻擋下載
+          openImagePreviewModal(dataUrl, fileName);
+          showToast('請長按圖片儲存，若無法長按請直接截圖喔！');
+        } else {
+          // 電腦版直接觸發下載
+          const link = document.createElement('a');
+          link.download = fileName;
+          link.href = dataUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('整份報告圖檔 (PNG) 已下載！');
+        }
+      } catch (err) {
+        downloadFullReport();
+        showToast('此裝置無法產生圖檔，請直接截圖保存（已改為下載文字版）');
+      } finally {
+        document.body.removeChild(wrapper);
+        if (btn) {
+          btn.textContent = oldText;
+          btn.disabled = false;
+        }
+      }
+    }
+
+    function openImagePreviewModal(dataUrl, fileName) {
+      const modal = document.getElementById('image-preview-modal');
+      const img = document.getElementById('image-preview-el');
+      const dl = document.getElementById('image-preview-download-link');
+      if (!modal || !img) return;
+      img.src = dataUrl;
+      if (dl) {
+        dl.href = dataUrl;
+        dl.download = fileName || '五大人格整份報告.png';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeImagePreviewModal() {
+      const modal = document.getElementById('image-preview-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
     render();
